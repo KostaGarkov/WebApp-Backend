@@ -6,6 +6,9 @@ namespace WebApp.Data
     public class AppDbContext : DbContext
     {
         public DbSet<User> Users => Set<User>();
+        public DbSet<Role> Roles => Set<Role>();
+        public DbSet<RoleTranslation> RoleTranslations => Set<RoleTranslation>();
+        public DbSet<UserRole> UserRoles => Set<UserRole>();
 
         public AppDbContext(DbContextOptions<AppDbContext> options)
             : base(options)
@@ -14,7 +17,7 @@ namespace WebApp.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(Infrastructure.Persistence.Configurations.UserConfiguration).Assembly);
         }
     }
 }

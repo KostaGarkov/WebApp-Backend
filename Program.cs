@@ -19,6 +19,8 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddScoped<Application.Services.Roles.IRoleService, WebApp.Services.Roles.RoleService>();
+
 // Security
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 

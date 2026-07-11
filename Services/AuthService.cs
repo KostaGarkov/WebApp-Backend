@@ -2,7 +2,6 @@
 using System.Security.Claims;
 using System.Text;
 using Application.DTOs;
-using Application.Interfaces;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;

@@ -1,28 +1,21 @@
 ﻿using Application.DTOs;
-using Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using WebApp.DTO;
+using WebApp.Services;
 
 namespace WebApp.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class AuthController : ControllerBase
+    public class AuthController(IAuthService auth, Dictionary<string, Dictionary<string, string>> translations) : ControllerBase
     {
-        private readonly IAuthService _auth;
-        private readonly Dictionary<string, Dictionary<string, string>> _translations;
-
-        public AuthController(IAuthService auth, Dictionary<string, Dictionary<string, string>> translations)
-        {
-            _auth = auth;
-            _translations = translations;
-        }
-
+        private readonly IAuthService _auth = auth;
+        private readonly Dictionary<string, Dictionary<string, string>> _translations = translations;
 
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
-            var lang = Request.Headers["Accept-Language"].ToString();
+            var lang = Request.Headers.AcceptLanguage.ToString();
             if (string.IsNullOrWhiteSpace(lang))
                 lang = "en";
 
@@ -56,10 +49,10 @@ namespace WebApp.Controllers
             if (!_translations.ContainsKey(lang))
                 lang = "en"; // fallback
 
-            if (!_translations[lang].ContainsKey(key))
+            if (!_translations[lang].TryGetValue(key, out string? value))
                 return key; // fallback ако липсва превод
 
-            return _translations[lang][key];
+            return value;
         }
     }
 }

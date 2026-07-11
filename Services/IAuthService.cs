@@ -1,6 +1,6 @@
 ﻿using Application.DTOs;
 
-namespace Application.Interfaces
+namespace WebApp.Services
 {
     public interface IAuthService
     {
