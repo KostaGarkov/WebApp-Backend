@@ -3,7 +3,6 @@ using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using WebApp.Data;
 
-
 namespace WebApp.Services.Roles
 {
     public class RoleService : Application.Services.Roles.IRoleService
@@ -19,7 +18,6 @@ namespace WebApp.Services.Roles
         {
             var role = new Role();
 
-            // Добавяме преводите
             foreach (var t in dto.Translations)
             {
                 role.Translations.Add(new RoleTranslation

@@ -19,8 +19,8 @@ namespace WebApp.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(RoleCreateDto dto)
         {
-            var result = await _roleService.CreateAsync(dto);
-            return Ok(result);
+            var created = await _roleService.CreateAsync(dto);
+            return Ok(created);
         }
 
         // GET api/role
