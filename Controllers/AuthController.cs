@@ -7,28 +7,30 @@ namespace WebApp.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class AuthController(IAuthService auth, Dictionary<string, Dictionary<string, string>> translations) : ControllerBase
+    public class AuthController : ControllerBase
     {
-        private readonly IAuthService _auth = auth;
-        private readonly Dictionary<string, Dictionary<string, string>> _translations = translations;
+        private readonly IAuthService _auth;
+        private readonly ITranslationService _tr;
+
+        public AuthController(IAuthService auth, ITranslationService tr)
+        {
+            _auth = auth;
+            _tr = tr;
+        }
 
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
-            var lang = Request.Headers.AcceptLanguage.ToString();
-            if (string.IsNullOrWhiteSpace(lang))
-                lang = "en";
-
             if (!ModelState.IsValid)
-                return BadRequest(new { message = T(lang, "invalidEmail") });
+                return BadRequest(new { message = _tr.T("invalidEmail") });
 
             if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
-                return Unauthorized(new { message = T(lang, "enterEmailAndPassword") });
+                return Unauthorized(new { message = _tr.T("enterEmailAndPassword") });
 
             var result = await _auth.Login(request.Email, request.Password);
 
             if (result == null)
-                return Unauthorized(new { message = T(lang, "invalidEmailPassword") });
+                return Unauthorized(new { message = _tr.T("invalidEmailPassword") });
 
             return Ok(result);
         }
@@ -39,20 +41,9 @@ namespace WebApp.Controllers
             var result = await _auth.RegisterAsync(dto);
 
             if (!result)
-                return BadRequest("Registration failed");
+                return BadRequest(_tr.T("registrationFailed"));
 
-            return Ok("User registered");
-        }
-
-        private string T(string lang, string key)
-        {
-            if (!_translations.ContainsKey(lang))
-                lang = "en"; // fallback
-
-            if (!_translations[lang].TryGetValue(key, out string? value))
-                return key; // fallback ако липсва превод
-
-            return value;
+            return Ok(_tr.T("userRegistered"));
         }
     }
 }

@@ -73,7 +73,9 @@ builder.Services.AddCors(options =>
 // Translations
 var translationsJson = File.ReadAllText("shared/translations.json");
 var translations = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(translationsJson) ?? [];
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<Dictionary<string, Dictionary<string, string>>>(translations);
+builder.Services.AddSingleton<ITranslationService, TranslationService>();
 
 var app = builder.Build();
 
