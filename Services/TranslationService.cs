@@ -33,7 +33,8 @@ namespace WebApp.Services
         public string T(string key)
         {
             // Взимаме езика автоматично от текущия HTTP контекст
-            var lang = _http.HttpContext?.Request.Headers.AcceptLanguage.ToString();
+            var langHeader = _http.HttpContext?.Request.Headers.AcceptLanguage.ToString();
+            var lang = langHeader?.Split(',').FirstOrDefault()?.Split(';').FirstOrDefault();
 
             if (string.IsNullOrWhiteSpace(lang))
                 lang = "en";
