@@ -3,9 +3,9 @@ using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using WebApp.Data;
 
-namespace WebApp.Services.Roles
+namespace WebApp.Services
 {
-    public class RoleService : Application.Services.Roles.IRoleService
+    public class RoleService
     {
         private readonly AppDbContext _context;
         private readonly ITranslationService _tr;

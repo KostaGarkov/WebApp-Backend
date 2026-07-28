@@ -11,11 +11,13 @@ namespace WebApp.Services;
 public class AuthService : IAuthService
 {
     private readonly AppDbContext _db;
+    private readonly ITranslationService _tr;
     private readonly IConfiguration _config;
 
-    public AuthService(AppDbContext db, IConfiguration config)
+    public AuthService(AppDbContext db, ITranslationService tr, IConfiguration config)
     {
         _db = db;
+        _tr = tr;
         _config = config;
     }
 
@@ -27,7 +29,7 @@ public class AuthService : IAuthService
         if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
             return null;
 
-        var token = GenerateJwt(user);
+        var token = await GenerateJwt(user);
 
         return new LoginResponse
         {
@@ -37,20 +39,51 @@ public class AuthService : IAuthService
         };
     }
 
-    private string GenerateJwt(User user)
+    private async Task<string> GenerateJwt(User user)
     {
-        var keyString = _config["Jwt:Key"] ?? throw new InvalidOperationException("Auth Service Jwt:Key is missing in configuration");
-        var key = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(keyString)
-        );
+        var keyString = _config["Jwt:Key"]
+            ?? throw new InvalidOperationException("Auth Service Jwt:Key is missing in configuration");
 
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyString));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var lang = _tr.GetCurrentLang();
+
+        // 1) Зареждаме Roles
+        var rolesData = await _db.UserRoles
+            .Where(ur => ur.UserId == user.Id)
+            .Select(ur => new
+            {
+                ur.RoleId,
+                RoleName = ur.Role.Translations
+                    .Where(t => t.Language == lang)
+                    .Select(t => t.Name)
+                    .FirstOrDefault()
+            })
+            .ToListAsync();
+        var roles = rolesData.Select(r => r.RoleName).ToList();
+
+        // 2) Зареждаме Permissions през Roles
+        var roleIds = rolesData.Select(r => r.RoleId).ToList();
+        var permissions = await _db.RolePermissions
+            .Where(rp => roleIds.Contains(rp.RoleId))
+            .Select(rp => lang == "bg" ? rp.Permission.NameBg : rp.Permission.NameEn)
+            .Distinct()
+            .ToListAsync();
+
+        // 3) Правим JSON масиви
+        var rolesJson = System.Text.Json.JsonSerializer.Serialize(roles);
+        var permissionsJson = System.Text.Json.JsonSerializer.Serialize(permissions);
 
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim("username", user.Username),
-            new Claim("email", user.Email)
+            new Claim("email", user.Email),
+
+            // Новите claim-ове
+            new Claim("roles", rolesJson),
+            new Claim("permissions", permissionsJson)
         };
 
         var token = new JwtSecurityToken(

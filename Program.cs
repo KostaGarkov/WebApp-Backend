@@ -1,32 +1,29 @@
 using System.Text;
+using System.Text.Json;
 using Application.Interfaces;
-using Application.Services;
 using Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using WebApp.Data;
-using WebApp.Repositories;
 using WebApp.Services;
-using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Repositories
-builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<UserService>();
 
 // EF Core
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddScoped<Application.Services.Roles.IRoleService, WebApp.Services.Roles.RoleService>();
+builder.Services.AddScoped<RoleService>();
 
 // Security
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 
 // Services
 builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<UserService>();
 
 // JWT Authentication
 builder.Services.AddAuthentication(options =>
@@ -76,6 +73,9 @@ var translations = JsonSerializer.Deserialize<Dictionary<string, Dictionary<stri
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<Dictionary<string, Dictionary<string, string>>>(translations);
 builder.Services.AddSingleton<ITranslationService, TranslationService>();
+
+// Permisions
+builder.Services.AddScoped<PermissionService>();
 
 var app = builder.Build();
 

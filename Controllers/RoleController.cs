@@ -1,13 +1,9 @@
 ﻿using System.Text.Json;
 using Application.DTOs.Roles;
-using Application.Services.Roles;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
 using WebApp.Services;
-using WebApp.Models;
 
 using FilterItem = WebApp.Models.FilterItem;
-
 
 namespace WebApp.Controllers
 {
@@ -15,12 +11,12 @@ namespace WebApp.Controllers
     [Route("api/[controller]")]
     public class RoleController : ControllerBase
     {
-        private readonly IRoleService _roleService;
+        private readonly RoleService _service;
         private readonly ITranslationService _tr;
 
-        public RoleController(IRoleService roleService, ITranslationService tr)
+        public RoleController(RoleService roleService, ITranslationService tr)
         {
-            _roleService = roleService;
+            _service = roleService;
             _tr = tr;
         }
 
@@ -28,7 +24,7 @@ namespace WebApp.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(RoleCreateDto dto)
         {
-            var created = await _roleService.CreateAsync(dto);
+            var created = await _service.CreateAsync(dto);
             return Ok(created);
         }
 
@@ -49,7 +45,7 @@ namespace WebApp.Controllers
                 filterList = JsonSerializer.Deserialize<List<FilterItem>>(filters) ?? [];
             }
 
-            var roles = await _roleService.GetAllAsync();
+            var roles = await _service.GetAllAsync();
 
             // Прилагаш филтрите
             foreach (var f in filterList)
@@ -141,14 +137,14 @@ namespace WebApp.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, RoleCreateDto dto)
         {
-            var updated = await _roleService.UpdateAsync(id, dto);
+            var updated = await _service.UpdateAsync(id, dto);
             return Ok(updated);
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var result = await _roleService.DeleteAsync(id);
+            var result = await _service.DeleteAsync(id);
 
             if (!result)
                 return NotFound(new { message = _tr.T("dataNotFound") });

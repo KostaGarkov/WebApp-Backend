@@ -6,6 +6,7 @@ namespace WebApp.Services
     {
         string GetLang(HttpRequest request);
         string T(string key);
+        string GetCurrentLang();
     }
 
     public class TranslationService : ITranslationService
@@ -30,9 +31,22 @@ namespace WebApp.Services
             return lang;
         }
 
+        public string GetCurrentLang()
+        {
+            var langHeader = _http.HttpContext?.Request.Headers.AcceptLanguage.ToString();
+            var lang = langHeader?.Split(',').FirstOrDefault()?.Split(';').FirstOrDefault();
+
+            if (string.IsNullOrWhiteSpace(lang))
+                lang = "en";
+
+            if (!_translations.ContainsKey(lang))
+                lang = "en";
+
+            return lang;
+        }
+
         public string T(string key)
         {
-            // Взимаме езика автоматично от текущия HTTP контекст
             var langHeader = _http.HttpContext?.Request.Headers.AcceptLanguage.ToString();
             var lang = langHeader?.Split(',').FirstOrDefault()?.Split(';').FirstOrDefault();
 
@@ -48,4 +62,5 @@ namespace WebApp.Services
             return value;
         }
     }
+
 }
