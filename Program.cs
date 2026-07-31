@@ -76,6 +76,7 @@ builder.Services.AddSingleton<ITranslationService, TranslationService>();
 
 // Permisions
 builder.Services.AddScoped<PermissionService>();
+builder.Services.AddScoped<RolePermissionService>();
 
 var app = builder.Build();
 

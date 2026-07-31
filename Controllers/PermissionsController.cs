@@ -55,5 +55,13 @@ namespace WebApp.Controllers
 
             return Ok();
         }
+
+        [HttpGet("tree")]
+        public async Task<IActionResult> GetTree()
+        {
+            var result = await _service.GetTreeAsync();
+            return Ok(result);
+        }
+
     }
 }

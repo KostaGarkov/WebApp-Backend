@@ -12,7 +12,6 @@ namespace WebApp.Data
         public DbSet<Permission> Permissions { get; set; }
         public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
-
         public AppDbContext(DbContextOptions<AppDbContext> options)
             : base(options)
         {
@@ -20,6 +19,7 @@ namespace WebApp.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Намира всички Configuration файлове
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(Infrastructure.Persistence.Configurations.UserConfiguration).Assembly);
         }
     }

@@ -131,5 +131,46 @@ namespace WebApp.Services
 
             return true;
         }
+
+        public async Task<List<PermissionTreeDto>> GetTreeAsync()
+        {
+            var list = await _context.Permissions
+                .OrderBy(x => x.Order)
+                .Select(x => new PermissionTreeDto
+                {
+                    Id = x.Id,
+                    Key = x.Key,
+                    NameBg = x.NameBg,
+                    NameEn = x.NameEn,
+                    ElementTypeId = x.ElementTypeId,
+                    StateId = x.StateId,
+                    ParentId = x.ParentId,
+                    Order = x.Order
+                })
+                .ToListAsync();
+
+            return BuildTree(list);
+        }
+
+        private List<PermissionTreeDto> BuildTree(List<PermissionTreeDto> flat)
+        {
+            var lookup = flat.ToDictionary(x => x.Id);
+            var roots = new List<PermissionTreeDto>();
+
+            foreach (var item in flat)
+            {
+                if (item.ParentId == null)
+                {
+                    roots.Add(item);
+                }
+                else
+                {
+                    lookup[item.ParentId.Value].Children.Add(item);
+                }
+            }
+
+            return roots;
+        }
+
     }
 }

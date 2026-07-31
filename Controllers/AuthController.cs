@@ -1,4 +1,4 @@
-﻿using Application.DTOs;
+﻿using Application.DTOs.Users;
 using Microsoft.AspNetCore.Mvc;
 using WebApp.DTO;
 using WebApp.Services;
