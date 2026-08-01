@@ -8,10 +8,12 @@ namespace WebApp.Services
     public class PermissionService
     {
         private readonly AppDbContext _context;
+        private readonly ITranslationService _tr;
 
-        public PermissionService(AppDbContext context)
+        public PermissionService(AppDbContext context, ITranslationService tr)
         {
             _context = context;
+            _tr = tr;
         }
 
         public async Task<IEnumerable<PermissionGetDto>> GetAllAsync()
@@ -27,8 +29,8 @@ namespace WebApp.Services
                     Order = p.Order,
                     NameBg = p.NameBg,
                     NameEn = p.NameEn,
-                    DescriptionBg = p.DescriptionBg,
-                    DescriptionEn = p.DescriptionEn
+                    DescriptionBg = p.DescriptionBg ?? "",
+                    DescriptionEn = p.DescriptionEn ?? ""
                 })
                 .ToListAsync();
         }
@@ -47,8 +49,8 @@ namespace WebApp.Services
                     Order = p.Order,
                     NameBg = p.NameBg,
                     NameEn = p.NameEn,
-                    DescriptionBg = p.DescriptionBg,
-                    DescriptionEn = p.DescriptionEn
+                    DescriptionBg = p.DescriptionBg ?? "",
+                    DescriptionEn = p.DescriptionEn ?? ""
                 })
                 .FirstOrDefaultAsync();
         }
@@ -88,11 +90,7 @@ namespace WebApp.Services
 
         public async Task<PermissionGetDto> UpdateAsync(int id, PermissionUpdateDto dto)
         {
-            var permission = await _context.Permissions.FirstOrDefaultAsync(p => p.Id == id);
-
-            if (permission == null)
-                throw new Exception("Permission not found");
-
+            var permission = await _context.Permissions.FirstOrDefaultAsync(p => p.Id == id) ?? throw new Exception(_tr.T("permissionNotFound"));
             permission.ElementTypeId = dto.ElementTypeId;
             permission.StateId = dto.StateId;
             permission.ParentId = dto.ParentId;
@@ -134,43 +132,125 @@ namespace WebApp.Services
 
         public async Task<List<PermissionTreeDto>> GetTreeAsync()
         {
-            var list = await _context.Permissions
-                .OrderBy(x => x.Order)
-                .Select(x => new PermissionTreeDto
-                {
-                    Id = x.Id,
-                    Key = x.Key,
-                    NameBg = x.NameBg,
-                    NameEn = x.NameEn,
-                    ElementTypeId = x.ElementTypeId,
-                    StateId = x.StateId,
-                    ParentId = x.ParentId,
-                    Order = x.Order
-                })
-                .ToListAsync();
+            var permissions = await GetAllPermissionsAsync();
+            var flat = permissions.Select(x => new PermissionTreeDto
+            {
+                Id = x.Id,
+                Key = x.Key,
+                NameBg = x.NameBg,
+                NameEn = x.NameEn,
+                ElementTypeId = x.ElementTypeId,
+                StateId = x.StateId,
+                ParentId = x.ParentId,
+                Order = x.Order,
+                Children = new List<PermissionTreeDto>()
+            }).ToList();
 
-            return BuildTree(list);
+            var tree = BuildTree(flat);
+            CalculateParentCounts(tree);
+
+            return tree;
         }
 
         private List<PermissionTreeDto> BuildTree(List<PermissionTreeDto> flat)
         {
-            var lookup = flat.ToDictionary(x => x.Id);
+            var lookup = flat.ToDictionary(p => p.Id);
             var roots = new List<PermissionTreeDto>();
 
-            foreach (var item in flat)
+            foreach (var dto in flat)
             {
-                if (item.ParentId == null)
+                if (dto.ParentId is null)
                 {
-                    roots.Add(item);
+                    roots.Add(dto);
                 }
-                else
+                else if (lookup.TryGetValue(dto.ParentId.Value, out var parent))
                 {
-                    lookup[item.ParentId.Value].Children.Add(item);
+                    parent.Children.Add(dto);
                 }
             }
 
             return roots;
         }
 
+        private PermissionTreeDto ToDto(Permission p)
+        {
+            return new PermissionTreeDto
+            {
+                Id = p.Id,
+                Key = p.Key,
+
+                ElementTypeId = p.ElementTypeId,
+                ElementTypeNameBg = p.ElementType?.NameBg,
+                ElementTypeNameEn = p.ElementType?.NameEn,
+
+                StateId = p.StateId,
+                StateNameBg = p.State?.NameBg,
+                StateNameEn = p.State?.NameEn,
+
+                ParentId = p.ParentId,
+                Order = p.Order,
+
+                NameBg = p.NameBg,
+                NameEn = p.NameEn,
+
+                DescriptionBg = p.DescriptionBg,
+                DescriptionEn = p.DescriptionEn,
+
+                ParentCount = 0,
+
+                Children = new List<PermissionTreeDto>()
+            };
+        }
+
+        public async Task<List<Permission>> GetAllPermissionsAsync()
+        {
+            return await _context.Permissions
+                .Include(p => p.ElementType)
+                .Include(p => p.State)
+                .Include(p => p.Children)
+                .ToListAsync();
+        }
+
+        public async Task<List<PermissionTreeDto>> GetAllPermissionDtosAsync()
+        {
+            var permissions = await GetAllPermissionsAsync();
+
+            return permissions
+                .Select(p => ToDto(p))
+                .ToList();
+        }
+
+        private void CalculateParentCounts(List<PermissionTreeDto> roots)
+        {
+            void Traverse(PermissionTreeDto node, int depth)
+            {
+                node.ParentCount = depth;
+
+                foreach (var child in node.Children)
+                {
+                    Traverse(child, depth + 1);
+                }
+            }
+
+            foreach (var root in roots)
+            {
+                Traverse(root, 0);
+            }
+        }
+
+        public async Task<List<PermissionTreeDto>> GetPermissionTreeAsync()
+        {
+            // 1) Взимаме плоския списък DTO-та
+            var flat = await GetAllPermissionDtosAsync();
+
+            // 2) Строим дървото
+            var tree = BuildTree(flat);
+
+            // 3) Изчисляваме ParentCount за всеки елемент
+            CalculateParentCounts(tree);
+
+            // 4) Връщаме готовото дърво
+            return tree;
+        }
     }
 }

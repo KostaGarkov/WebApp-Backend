@@ -59,9 +59,8 @@ namespace WebApp.Controllers
         [HttpGet("tree")]
         public async Task<IActionResult> GetTree()
         {
-            var result = await _service.GetTreeAsync();
+            var result = await _service.GetPermissionTreeAsync();
             return Ok(result);
         }
-
     }
 }

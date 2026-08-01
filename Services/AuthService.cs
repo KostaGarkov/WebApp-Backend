@@ -42,7 +42,7 @@ public class AuthService : IAuthService
     private async Task<string> GenerateJwt(User user)
     {
         var keyString = _config["Jwt:Key"]
-            ?? throw new InvalidOperationException("Auth Service Jwt:Key is missing in configuration");
+            ?? throw new InvalidOperationException("Auth Service: " + _tr.T("jwtKeyMissing"));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyString));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

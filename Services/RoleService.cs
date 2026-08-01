@@ -52,6 +52,7 @@ namespace WebApp.Services
                 .Select(r => new RoleDto
                 {
                     Id = r.Id,
+                    RoleCode = r.RoleCode,
                     Translations = r.Translations
                         .Select(t => new RoleTranslationDto
                         {
